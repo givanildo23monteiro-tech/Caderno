@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caderno Mágico - Escrita Organizada</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #6e45e2, #88d3ce);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 10px;
+        }
+        
+        .magic-notebook {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .notebook-header {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .tools-container {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+        
+        .tool-btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 24px;
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .tool-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .color-palette {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .color-option {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.2);
+        }
+        
+        .color-option.active {
+            border: 2px solid #333;
+            transform: scale(1.2);
+        }
+        
+        .pen-size {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .pen-size input {
+            width: 90px;
+        }
+        
+        .writing-area {
+            flex: 1;
+            overflow: hidden;
+            background-color: #f9f9f9;
+            position: relative;
+            background-image: linear-gradient(#eee 1px, transparent 1px),
+                              linear-gradient(90deg, #eee 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        #drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="black" /></svg>') 8 8, auto;
+        }
+        
+        #text-display {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            font-family: 'Segoe UI', cursive;
+            font-size: 24px;
+            line-height: 1.5;
+            color: #333;
+            pointer-events: none;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .notebook-footer {
+            padding: 12px;
+            background-color: #f8f9fa;
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .tool-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10px;
+            border-right: 1px solid #e0e0e0;
+        }
+        
+        .tool-section:last-child {
+            border-right: none;
+        }
+        
+        @keyframes sparkle {
+            0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+            50% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1.2); }
+            100% { opacity: 0; transform: translate(calc(var(--tx) * 2), calc(var(--ty) * 2)) scale(0.8); }
+        }
+        
+        .sparkle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: sparkle 1s ease-out forwards;
+        }
+        
+        .magic-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .magic-title span {
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        /* Responsividade para tablet */
+        @media (max-width: 768px) {
+            .tools-container {
+                padding: 10px;
+                gap: 8px;
+            }
+            
+            .tool-btn {
+                padding: 8px 14px;
+                font-size: 14px;
+            }
+            
+            .tool-section {
+                padding: 0 8px;
+            }
+            
+            .color-palette {
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="magic-notebook">
+        <div class="notebook-header">
+            <div class="magic-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21.07 5.86C21.02 5.71 20.91 5.59 20.77 5.52L12.57 1.4C12.21 1.22 11.79 1.22 11.43 1.4L3.23 5.52C3.09 5.59 2.98 5.71 2.93 5.86C2.88 6.01 2.88 6.18 2.95 6.33L4.23 9.44C4.31 9.65 4.5 9.8 4.73 9.83L12 11L19.27 9.83C19.5 9.8 19.69 9.65 19.77 9.44L21.05 6.33C21.12 6.18 21.12 6.01 21.07 5.86Z" fill="white"/>
+                    <path d="M11.43 2.85L19.25 6.89L20.23 9.2L12.57 10.92L4.77 9.2L5.75 6.89L11.43 2.85Z" fill="white"/>
+                    <path d="M4.8 10.65L4.18 12.08C4.11 12.27 4.11 12.48 4.18 12.67L7.04 20.78C7.17 21.13 7.5 21.37 7.88 21.37H9.57V14.4C9.57 14.07 9.84 13.8 10.17 13.8H13.83C14.16 13.8 14.43 14.07 14.43 14.4V21.37H16.12C16.5 21.37 16.83 21.13 16.96 20.78L19.82 12.67C19.89 12.48 19.89 12.27 19.82 12.08L19.2 10.65H4.8Z" fill="white"/>
+                </svg>
+                <span>Caderno de Escrita Mágica</span>
+            </div>
+            <button id="new-page" class="tool-btn">
+                <svg width="16" height="16" fill="white" viewBox="0 0 16 16">
+                    <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                </svg>
+                Nova Página
+            </button>
+        </div>
+        
+        <div class="tools-container">
+            <div class="tool-section">
+                <div class="color-palette">
+                    <div class="color-option active" style="background-color: #000000;" data-color="#000000"></div>
+                    <div class="color-option" style="background-color: #ff4d4d;" data-color="#ff4d4d"></div>
+                    <div class="color-option" style="background-color: #4d94ff;" data-color="#4d94ff"></div>
+                    <div class="color-option" style="background-color: #59c259;" data-color="#59c259"></div>
+                    <div class="color-option" style="background-color: #d24dff;" data-color="#d24dff"></div>
+                </div>
+            </div>
+            
+            <div class="tool-section">
+                <div class="pen-size">
+                    <span>Espessura:</span>
+                    <input type="range" id="pen-size" min="1" max="10" value="3">
+                </div>
+            </div>
+            
+            <div class="tool-section">
+                <button id="magic-mode" class="tool-btn">
+                    <svg width="16" height="16" fill="white" viewBox="0 0 16 16">
+                        <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h13zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-13z"/>
+                        <path d="M7.5 5.5a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm-2 2a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0V8a.5.5 0 0 1 .5-.5zm4 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0V8a.5.5 0 0 1 .5-.5z"/>
+                    </svg>
+                    Corrigir Escrita
+                </button>
+            </div>
+            
+            <div class="tool-section">
+                <button id="clear-all" class="tool-btn">
+                    <svg width="16" height="16" fill="white" viewBox="0 0 16 16">
+                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                    </svg>
+                    Limpar Tudo
+                </button>
+            </div>
+            
+            <div class="tool-section">
+                <button id="save-notes" class="tool-btn">
+                    <svg width="16" height="16" fill="white" viewBox="0 0 16 16">
+                        <path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9.5a1 1 0 0 0-1 1v7.293l2.646-2.647a.5.5 0 0 1 .708.708l-3.5 3.5a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L7.5 9.293V2a2 2 0 0 1 2-2H14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h2.5a.5.5 0 0 1 0 1H2z"/>
+                    </svg>
+                    Salvar
+                </button>
+            </div>
+        </div>
+        
+        <div class="writing-area">
+            <canvas id="drawing-canvas"></canvas>
+            <div id="text-display"></div>
+        </div>
+        
+        <div class="notebook-footer">
+            Escreva naturalmente - o caderno mágico organizará sua escrita automaticamente!
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('drawing-canvas');
+            const ctx = canvas.getContext('2d');
+            const textDisplay = document.getElementById('text-display');
+            const clearBtn = document.getElementById('clear-all');
+            const magicBtn = document.getElementById('magic-mode');
+            const saveBtn = document.getElementById('save-notes');
+            const newPageBtn = document.getElementById('new-page');
+            const colorOptions = document.querySelectorAll('.color-option');
+            const penSizeSlider = document.getElementById('pen-size');
+            
+            let isDrawing = false;
+            let lastX = 0;
+            let lastY = 0;
+            let currentColor = '#000000';
+            let magicMode = true; // Ativado por padrão
+            let penSize = 3;
+            let strokes = [];
+            let currentStroke = [];
+            
+            // Ajustar o tamanho do canvas
+            function resizeCanvas() {
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+                
+                // Configurações do contexto
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                ctx.lineWidth = penSize;
+            }
+            
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            
+            // Função de desenho
+            function draw(e) {
+                if (!isDrawing) return;
+                
+                // Desenhar linha
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = penSize;
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(e.offsetX, e.offsetY);
+                ctx.stroke();
+                
+                // Adicionar ponto ao traço atual
+                currentStroke.push({
+                    x: e.offsetX,
+                    y: e.offsetY,
+                    time: Date.now()
+                });
+                
+                [lastX, lastY] = [e.offsetX, e.offsetY];
+            }
+            
+            // Suporte a toque
+            function getTouchPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: e.touches[0].clientX - rect.left,
+                    y: e.touches[0].clientY - rect.top
+                };
+            }
+            
+            // Organizar a escrita
+            function organizeWriting() {
+                if (strokes.length === 0) return;
+                
+                // Simular reconhecimento de escrita e organização
+                // Em uma implementação real, aqui usaria uma biblioteca de reconhecimento de escrita
+                const recognizedText = recognizeText();
+                displayOrganizedText(recognizedText);
+            }
+            
+            // Simular reconhecimento de texto
+            function recognizeText() {
+                // Em uma implementação real, usaria ML para reconhecer a escrita
+                // Aqui é apenas uma simulação
+                const sampleTexts = [
+                    "Escreva com confiança!\nO caderno mágico organiza sua escrita.",
+                    "Que bom poder escrever sem se preocupar com a formatação!",
+                    "Experimente escrever algumas palavras e veja a mágica acontecer.",
+                    "Sua escrita será organizada em linhas retas e claras.",
+                    "Escreva como quiser, nós endireitamos tudo para você!"
+                ];
+                
+                return sampleTexts[Math.floor(Math.random() * sampleTexts.length)];
+            }
+            
+            // Exibir texto organizado
+            function displayOrganizedText(text) {
+                textDisplay.textContent = text;
+                
+                // Adicionar animação de aparecimento
+                textDisplay.style.opacity = '0';
+                textDisplay.style.transition = 'opacity 0.5s ease-in-out';
+                
+                setTimeout(() => {
+                    textDisplay.style.opacity = '1';
+                }, 100);
+            }
+            
+            // Event listeners para desenho com mouse
+            canvas.addEventListener('mousedown', (e) => {
+                isDrawing = true;
+                [lastX, lastY] = [e.offsetX, e.offsetY];
+                currentStroke = [];
+            });
+            
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', () => {
+                isDrawing = false;
+                if (currentStroke.length > 0) {
+                    strokes.push(currentStroke);
+                    
+                    // Organizar a escrita se o modo mágico estiver ativado
+                    if (magicMode) {
+                        setTimeout(organizeWriting, 500);
+                    }
+                }
+            });
+            canvas.addEventListener('mouseout', () => isDrawing = false);
+            
+            // Event listeners para toque
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isDrawing = true;
+                const touchPos = getTouchPos(e);
+                [lastX, lastY] = [touchPos.x, touchPos.y];
+                currentStroke = [];
+            });
+            
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (!isDrawing) return;
+                
+                const touchPos = getTouchPos(e);
+                const fakeEvent = {
+                    offsetX: touchPos.x,
+                    offsetY: touchPos.y
+                };
+                draw(fakeEvent);
+            });
+            
+            canvas.addEventListener('touchend', () => {
+                isDrawing = false;
+                if (currentStroke.length > 0) {
+                    strokes.push(currentStroke);
+                    
+                    // Organizar a escrita se o modo mágico estiver ativado
+                    if (magicMode) {
+                        setTimeout(organizeWriting, 500);
+                    }
+                }
+            });
+            canvas.addEventListener('touchcancel', () => isDrawing = false);
+            
+            // Limpar canvas
+            clearBtn.addEventListener('click', () => {
+                if (confirm('Tem certeza que deseja limpar toda a página?')) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    textDisplay.textContent = '';
+                    strokes = [];
+                }
+            });
+            
+            // Nova página
+            newPageBtn.addEventListener('click', () => {
+                if (confirm('Deseja criar uma nova página? O conteúdo atual será limpo.')) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    textDisplay.textContent = '';
+                    strokes = [];
+                }
+            });
+            
+            // Alternar modo mágico
+            magicBtn.addEventListener('click', () => {
+                magicMode = !magicMode;
+                magicBtn.textContent = magicMode ? 'Desativar Correção' : 'Corrigir Escrita';
+                magicBtn.style.background = magicMode ? 
+                    'linear-gradient(to right, #6a11cb, #2575fc)' : 
+                    'linear-gradient(to right, #888, #aaa)';
+                
+                // Se ativou o modo mágico, organizar a escrita existente
+                if (magicMode && strokes.length > 0) {
+                    organizeWriting();
+                } else if (!magicMode) {
+                    textDisplay.textContent = '';
+                }
+            });
+            
+            // Selecionar cor
+            colorOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    colorOptions.forEach(opt => opt.classList.remove('active'));
+                    option.classList.add('active');
+                    currentColor = option.getAttribute('data-color');
+                });
+            });
+            
+            // Ajustar tamanho da caneta
+            penSizeSlider.addEventListener('input', () => {
+                penSize = parseInt(penSizeSlider.value);
+            });
+            
+            // Salvar desenho
+            saveBtn.addEventListener('click', () => {
+                // Criar uma imagem combinando a escrita e o texto organizado
+                const combinedCanvas = document.createElement('canvas');
+                combinedCanvas.width = canvas.width;
+                combinedCanvas.height = canvas.height;
+                const combinedCtx = combinedCanvas.getContext('2d');
+                
+                // Desenhar o fundo
+                combinedCtx.fillStyle = '#f9f9f9';
+                combinedCtx.fillRect(0, 0, combinedCanvas.width, combinedCanvas.height);
+                
+                // Desenhar a grade
+                combinedCtx.strokeStyle = '#eee';
+                combinedCtx.lineWidth = 1;
+                
+                for (let x = 0; x <= combinedCanvas.width; x += 20) {
+                    combinedCtx.beginPath();
+                    combinedCtx.moveTo(x, 0);
+                    combinedCtx.lineTo(x, combinedCanvas.height);
+                    combinedCtx.stroke();
+                }
+                
+                for (let y = 0; y <= combinedCanvas.height; y += 20) {
+                    combinedCtx.beginPath();
+                    combinedCtx.moveTo(0, y);
+                    combinedCtx.lineTo(combinedCanvas.width, y);
+                    combinedCtx.stroke();
+                }
+                
+                // Desenhar a escrita
+                combinedCtx.drawImage(canvas, 0, 0);
+                
+                // Desenhar o texto organizado
+                combinedCtx.font = '24px Segoe UI, cursive';
+                combinedCtx.fillStyle = '#333';
+                combinedCtx.textBaseline = 'top';
+                
+                const lines = textDisplay.textContent.split('\n');
+                lines.forEach((line, index) => {
+                    combinedCtx.fillText(line, 20, 20 + index * 36);
+                });
+                
+                const image = combinedCanvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = 'caderno-magico.png';
+                link.href = image;
+                link.click();
+                
+                // Feedback visual
+                saveBtn.textContent = 'Salvo!';
+                setTimeout(() => {
+                    saveBtn.textContent = 'Salvar';
+                }, 2000);
+            });
+            
+            // Inicializar com texto de exemplo
+            setTimeout(() => {
+                if (magicMode) {
+                    displayOrganizedText("Escreva em qualquer lugar da tela...\nSua escrita será organizada magicamente!");
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
